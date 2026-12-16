@@ -1,0 +1,31 @@
+{% extends "auth_base.html" %}
+{% block title %}Organization sign in{% endblock %}
+{% block content %}
+<p class="auth-kicker">FOR ORGANIZATION MEMBERS</p>
+<h1 class="auth-title">ORGANIZATION SIGN IN</h1>
+
+{% if google_enabled %}
+<a class="auth-google-btn" href="/auth/google?ctx=org&next={{ next | urlencode }}">
+    {% if google_logo %}<img src="{{ url_for('static', filename='img/google-g.svg') }}" alt="" width="18" height="18">{% endif %}
+    <span>Continue with Google</span>
+</a>
+<div class="auth-divider"><span>OR USE EMAIL</span></div>
+{% endif %}
+
+<form id="loginForm" class="auth-form" data-next="{{ next }}" data-context="org" novalidate>
+    <label class="auth-label" for="email">ORGANIZATION EMAIL</label>
+    <input class="auth-input" id="email" name="email" type="email" autocomplete="username" maxlength="254" placeholder="name@youruniversity.edu.pk" required autofocus>
+
+    <label class="auth-label" for="password">PASSWORD</label>
+    <input class="auth-input" id="password" name="password" type="password" autocomplete="current-password" maxlength="128" required>
+
+    <div class="auth-msg" id="authMsg" role="alert" {% if not error %}hidden{% endif %}>{{ error or "" }}</div>
+    <a class="auth-link-btn" id="altLogin" href="/login" hidden>Go to the regular sign-in</a>
+
+    <button class="auth-btn" type="submit">SIGN IN</button>
+</form>
+
+<p class="auth-alt">First time here? <a href="/org/activate">Activate your account</a></p>
+<p class="auth-alt">Representing an organization? <a href="/org/register">Register it</a></p>
+<p class="auth-alt">Not with an organization? <a href="/login">Regular sign-in</a></p>
+{% endblock %}

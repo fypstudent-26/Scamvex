@@ -1,0 +1,34 @@
+phish-detect-ai/
+│
+├── backend/
+│   ├── app.py
+│   ├── config.py             # New: To load your .env variables
+│   ├── api/
+│   │   ├── safe_browsing.py
+│   │   ├── phishtank.py
+│   │   └── urlscan.py
+│   ├── analysis/
+│   │   ├── url_features.py
+│   │   ├── html_parser.py
+│   │   ├── js_detector.py
+│   │   └── ssl_checker.py
+│   ├── model/
+│   │   ├── datasets/         # New: Put your CSVs here
+│   │   ├── train_model.py
+│   │   ├── phishing_model.pkl
+│   │   └── preprocess.py
+│   └── utils/
+│       ├── validator.py
+│       └── scorer.py
+│
+├── web/
+│   ├── templates/
+│   │   └── index.html
+│   └── static/
+│       ├── css/style.css
+│       └── js/main.js
+│
+├── .env                      # New: API keys go here
+├── .gitignore                # New: Ignore .env, .pkl, and __pycache__
+├── requirements.txt
+└── README.md

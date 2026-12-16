@@ -1,0 +1,7 @@
+server running = python backend/app.py
+Virtual envoirnment run = venv\Scripts\activate
+
+
+malicious from api's=   https://testsafebrowsing.appspot.com/s/phishing.html
+ 
+103.153.69.112

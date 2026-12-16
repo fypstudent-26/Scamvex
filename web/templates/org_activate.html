@@ -1,0 +1,37 @@
+{% extends "auth_base.html" %}
+{% block title %}Activate your account{% endblock %}
+{% block content %}
+{% if info %}
+    <p class="auth-kicker">{{ info.org | upper }}</p>
+    <h1 class="auth-title">ACTIVATE YOUR ACCOUNT</h1>
+    <p class="auth-text">{{ info.org }} has given <span class="adm-mono">{{ info.email }}</span> access to ScamVex AI. Choose a password to finish.</p>
+
+    {% if google_enabled %}
+    <a class="auth-google-btn" href="/auth/google?ctx=org">
+        {% if google_logo %}<img src="{{ url_for('static', filename='img/google-g.svg') }}" alt="" width="18" height="18">{% endif %}
+        <span>Continue with Google instead</span>
+    </a>
+    <div class="auth-divider"><span>OR SET A PASSWORD</span></div>
+    {% endif %}
+
+    <form id="activateForm" class="auth-form" data-token="{{ token }}" novalidate>
+        <input type="email" name="username" value="{{ info.email }}" autocomplete="username" hidden>
+        <label class="auth-label" for="password">NEW PASSWORD</label>
+        <input class="auth-input" id="password" name="password" type="password" autocomplete="new-password" minlength="12" maxlength="128" required autofocus>
+        <p class="auth-hint">At least 12 characters. Passwords found in known data breaches are rejected.</p>
+        <div class="auth-msg" id="authMsg" role="alert" hidden></div>
+        <button class="auth-btn" type="submit">ACTIVATE &amp; SIGN IN</button>
+    </form>
+{% else %}
+    <p class="auth-kicker {% if invalid %}auth-kicker--warn{% endif %}">{{ "LINK INVALID OR EXPIRED" if invalid else "FIRST TIME HERE" }}</p>
+    <h1 class="auth-title">ACTIVATE YOUR ACCOUNT</h1>
+    <p class="auth-text">Enter the email your organization added. If it's waiting for activation, we'll send you a new link.</p>
+    <form id="activationRequestForm" class="auth-form" novalidate>
+        <label class="auth-label" for="email">ORGANIZATION EMAIL</label>
+        <input class="auth-input" id="email" name="email" type="email" maxlength="254" required autofocus>
+        <div class="auth-msg" id="authMsg" role="alert" hidden></div>
+        <button class="auth-btn" type="submit">SEND ACTIVATION LINK</button>
+    </form>
+    <p class="auth-alt"><a href="/org/login">Back to organization sign-in</a></p>
+{% endif %}
+{% endblock %}

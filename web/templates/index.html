@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ScamVex AI | Threat Intelligence Platform</title>
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;700;900&family=Rajdhani:wght@300;400;500;600;700&family=JetBrains+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/auth.css') }}">
+</head>
+<body>
+
+    <canvas id="networkCanvas"></canvas>
+    <div class="scanlines"></div>
+    <div class="corner corner-tl"></div>
+    <div class="corner corner-tr"></div>
+    <div class="corner corner-bl"></div>
+    <div class="corner corner-br"></div>
+
+    <!-- HEADER -->
+    <header class="hdr">
+        <div class="hdr-left">
+            <div class="logo-mark">
+                <svg viewBox="0 0 40 40" fill="none">
+                    <polygon points="20,2 38,12 38,28 20,38 2,28 2,12" stroke="#00FFD1" stroke-width="1.5" fill="none"/>
+                    <polygon points="20,8 32,15 32,25 20,32 8,25 8,15" stroke="#00FFD1" stroke-width="0.75" fill="rgba(0,255,209,0.05)"/>
+                    <path d="M20 14 L20 26 M15 19 L25 19" stroke="#00FFD1" stroke-width="2" stroke-linecap="round"/>
+                </svg>
+            </div>
+            <div class="logo-words">
+                <span class="logo-main">SCAMVEX</span>
+                <span class="logo-sub">AI · THREAT INTELLIGENCE</span>
+            </div>
+        </div>
+        <div class="hdr-center">
+            <div class="sys-status">
+                <div class="pulse-ring"></div>
+                <span class="sys-dot"></span>
+                <span class="sys-text">ALL SYSTEMS OPERATIONAL</span>
+            </div>
+        </div>
+        <div class="hdr-right">
+            <div class="hdr-stat">
+                <span class="hs-val" id="scanCount">0</span>
+                <span class="hs-lbl">SCANS RUN</span>
+            </div>
+            <div class="hdr-divider"></div>
+            <div class="hdr-stat">
+                {% if current_user %}
+                <span class="hs-val" id="quotaLeft">--</span>
+                <span class="hs-lbl">SCANS LEFT TODAY</span>
+                {% else %}
+                <span class="hs-val">&mdash;</span>
+                <span class="hs-lbl">SIGN IN TO SCAN</span>
+                {% endif %}
+            </div>
+            <div class="hdr-divider"></div>
+            <div class="acct">
+                {% if current_user %}
+                    <span class="acct-plan" id="acctPlan">ACCOUNT</span>
+                    <span class="acct-email" title="{{ current_user.email }}">{{ current_user.email }}</span>
+                    {% if current_user.is_admin %}<a class="acct-btn primary" href="/admin">ADMIN</a>{% elif is_org_member %}<a class="acct-btn" href="/org">ORGANIZATION</a>{% endif %}
+                    <button class="acct-btn" id="logoutBtn" type="button">SIGN OUT</button>
+                {% else %}
+                    <a class="acct-btn" href="/org/login">FOR ORGANIZATIONS</a>
+                    <a class="acct-btn" href="/login">SIGN IN</a>
+                    <a class="acct-btn primary" href="/register">SIGN UP</a>
+                {% endif %}
+            </div>
+        </div>
+    </header>
+
+    <main class="main">
+
+        <!-- HERO -->
+        <section class="hero" id="heroSection">
+            <div class="hero-badge">
+                <span class="hb-dot"></span>
+                REAL-TIME PHISHING DETECTION ENGINE v2.1
+            </div>
+            <h1 class="hero-h1">
+                <span class="h1-line">ANALYZE ANY</span>
+                <span class="h1-line accent">URL OR DOMAIN</span>
+            </h1>
+            <p class="hero-desc">
+                6-layer threat intelligence · Machine learning · 4 global databases.<br>
+                Know the risk. <em>You</em> decide.
+            </p>
+            <div class="scan-outer">
+                <div class="scan-glow-ring"></div>
+                <form class="scan-form" id="analyzeForm">
+                    <div class="scan-row">
+                        <div class="scan-prefix">
+                            <i class="fa-solid fa-terminal"></i>
+                            <span>TARGET://</span>
+                        </div>
+                        <input
+                            type="text"
+                            id="urlInput"
+                            class="scan-input"
+                            placeholder="enter url, domain, or ip address..."
+                            autocomplete="off"
+                            spellcheck="false"
+                        />
+                        <button type="submit" class="scan-btn" id="scanBtn">
+                            <span>SCAN NOW</span>
+                            <i class="fa-solid fa-arrow-right"></i>
+                        </button>
+                    </div>
+                </form>
+            </div>
+            <div class="layer-tags">
+                <div class="lt-item"><i class="fa-solid fa-brain"></i>Random Forest ML</div>
+                <div class="lt-item"><i class="fa-solid fa-shield-halved"></i>Google Safe Browsing</div>
+                <div class="lt-item"><i class="fa-solid fa-bug"></i>VirusTotal 70+ Engines</div>
+                <div class="lt-item"><i class="fa-solid fa-fish"></i>PhishTank</div>
+                <div class="lt-item"><i class="fa-solid fa-satellite-dish"></i>URLScan.io</div>
+                <div class="lt-item"><i class="fa-solid fa-code"></i>HTML / JS Analysis</div>
+            </div>
+        </section>
+
+        <!-- LOADING -->
+        <div id="loadingBox" class="loading-box hidden">
+            <div class="radar-wrap">
+                <div class="radar-disk"></div>
+                <div class="radar-ring rr1"></div>
+                <div class="radar-ring rr2"></div>
+                <div class="radar-ring rr3"></div>
+                <div class="radar-sweep"></div>
+                <div class="radar-center-dot"></div>
+            </div>
+            <p class="loading-title">SCANNING TARGET</p>
+            <div class="loading-steps">
+                <div class="ls-item active" id="step1"><i class="fa-solid fa-link"></i><span>Fetching URL</span><div class="ls-bar"><div class="ls-fill"></div></div></div>
+                <div class="ls-item" id="step2"><i class="fa-solid fa-code"></i><span>HTML & JS Analysis</span><div class="ls-bar"><div class="ls-fill"></div></div></div>
+                <div class="ls-item" id="step3"><i class="fa-solid fa-globe"></i><span>Querying 4 Threat Databases</span><div class="ls-bar"><div class="ls-fill"></div></div></div>
+                <div class="ls-item" id="step4"><i class="fa-solid fa-brain"></i><span>ML Model Inference</span><div class="ls-bar"><div class="ls-fill"></div></div></div>
+            </div>
+        </div>
+
+        <!-- RESULTS -->
+        <div id="resultBox" class="result-box hidden">
+
+            <div id="whitelistBanner" class="ab ab-green hidden">
+                <i class="fa-solid fa-shield-check ab-ico"></i>
+                <div>
+                    <strong>VERIFIED TRUSTED DOMAIN</strong>
+                    <span>On the global whitelist — analysis bypassed at 0% risk.</span>
+                </div>
+            </div>
+
+            <div id="criticalWarning" class="ab ab-red hidden">
+                <i class="fa-solid fa-radiation ab-ico fa-beat-fade"></i>
+                <div>
+                    <strong>CRITICAL THREAT CONFIRMED</strong>
+                    <span>Flagged by: <b id="flaggingSources"></b></span>
+                </div>
+            </div>
+
+            <div class="rg">
+                <div class="rg-score">
+                    <div class="rgs-eyebrow">THREAT SCORE</div>
+                    <div class="gauge-wrap">
+                        <svg class="gauge-svg" viewBox="0 0 220 160">
+                            <path class="gauge-track" d="M 30 150 A 80 80 0 1 1 190 150" fill="none" stroke-width="12" stroke-linecap="round"/>
+                            <path class="gauge-fill" id="gaugeFill" d="M 30 150 A 80 80 0 1 1 190 150" fill="none" stroke-width="12" stroke-linecap="round" stroke-dasharray="251" stroke-dashoffset="251"/>
+                            <line class="gauge-needle" id="gaugeNeedle" x1="110" y1="110" x2="110" y2="45" stroke-width="2" stroke-linecap="round" transform-origin="110 110"/>
+                            <circle cx="110" cy="110" r="6" fill="#00FFD1"/>
+                            <circle cx="110" cy="110" r="3" fill="#050D1A"/>
+                            <text x="24" y="165" class="gauge-lbl">0</text>
+                            <text x="100" y="38" class="gauge-lbl" text-anchor="middle">50</text>
+                            <text x="188" y="165" class="gauge-lbl" text-anchor="end">100</text>
+                        </svg>
+                        <div class="gauge-pct-wrap">
+                            <span class="gauge-pct" id="gaugePct">0</span>
+                            <span class="gauge-unit">%</span>
+                        </div>
+                    </div>
+                    <div class="threat-pill" id="threatPill">SCANNING</div>
+                    <div class="analyzed-url" id="analyzedUrl"></div>
+                </div>
+                <div class="rg-forensic">
+                    <div class="fc" id="fcDomain">
+                        <div class="fc-head"><i class="fa-solid fa-lock"></i><span>DOMAIN & SSL</span></div>
+                        <ul class="fc-list" id="sslList"></ul>
+                    </div>
+                    <div class="fc" id="fcCode">
+                        <div class="fc-head"><i class="fa-solid fa-code"></i><span>CODE ANALYSIS</span></div>
+                        <ul class="fc-list" id="codeList"></ul>
+                    </div>
+                </div>
+                <div class="rg-intel">
+                    <div class="ri-head">
+                        <i class="fa-solid fa-satellite-dish"></i>
+                        <span>GLOBAL THREAT INTELLIGENCE</span>
+                        <div class="ri-line"></div>
+                    </div>
+                    <div class="intel-grid" id="threatDatabases"></div>
+                </div>
+                <!-- 17-feature model breakdown: admins and organization members only (sent by the server) -->
+                <div class="rg-features hidden" id="featurePanel">
+                    <div class="ri-head">
+                        <i class="fa-solid fa-microscope"></i>
+                        <span>MODEL FEATURES &middot; <span id="featureTotal">17</span> SIGNALS</span>
+                        <div class="ri-line"></div>
+                    </div>
+                    <div class="fx-summary" id="featureSummary"></div>
+                    <div class="fx-groups" id="featureGroups"></div>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <footer class="ftr">
+        <span class="ftr-logo">SCAMVEX AI</span>
+        <div class="ftr-stack">
+            <span>Python</span><span class="dot">·</span>
+            <span>Flask</span><span class="dot">·</span>
+            <span>Scikit-learn</span><span class="dot">·</span>
+            <span>4 Threat APIs</span>
+        </div>
+        <span class="ftr-copy">Cybersecurity Capstone 2025</span>
+    </footer>
+
+    <!-- ══════════════════════════════════════════════════════
+         PHISHING REPORT MODAL
+         Shown when: threat_level = CRITICAL OR risk_score >= 80%
+         Purpose: Report detected phishing URL to global databases
+         ══════════════════════════════════════════════════════ -->
+    <div id="reportModal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+
+        <!-- Backdrop — click to dismiss -->
+        <div class="modal-backdrop" id="modalBackdrop"></div>
+
+        <div class="modal-box">
+
+            <!-- Animated warning icon -->
+            <div class="modal-icon-wrap">
+                <div class="modal-icon-ring"></div>
+                <i class="fa-solid fa-triangle-exclamation modal-icon"></i>
+            </div>
+
+            <h2 class="modal-title" id="modalTitle">Potential Phishing Website Detected</h2>
+
+            <p class="modal-msg">
+                This URL appears to be a phishing website. Would you like to report it
+                to help improve global threat intelligence?
+            </p>
+
+            <!-- Detected URL display -->
+            <div class="modal-url-wrap">
+                <i class="fa-solid fa-link modal-url-icon"></i>
+                <span class="modal-url-text" id="modalUrl"></span>
+            </div>
+
+            <!-- Clipboard/action feedback toast -->
+            <div class="modal-toast hidden" id="modalToast">
+                <i class="fa-solid fa-circle-check"></i>
+                <span id="modalToastMsg"></span>
+            </div>
+
+            <!-- Action buttons -->
+            <div class="modal-actions">
+                <button class="modal-btn modal-btn-google" id="reportGoogleBtn">
+                    <i class="fa-brands fa-google"></i>
+                    <span>Report to Google Safe Browsing</span>
+                </button>
+                <button class="modal-btn modal-btn-vt" id="reportVtBtn">
+                    <i class="fa-solid fa-virus-slash"></i>
+                    <span>Report to VirusTotal</span>
+                </button>
+                <button class="modal-btn modal-btn-cancel" id="modalCancelBtn">
+                    <i class="fa-solid fa-xmark"></i>
+                    <span>Cancel</span>
+                </button>
+            </div>
+
+        </div>
+    </div>
+
+    {% if not current_user %}
+    <!-- Sign-in window shown when a signed-out visitor presses SCAN NOW -->
+    <dialog class="auth-modal" id="loginDialog" aria-labelledby="loginDialogTitle">
+        <button class="auth-modal-close" type="button" id="loginDialogClose" aria-label="Close">&times;</button>
+        <p class="auth-kicker" id="loginKicker">SIGN IN TO START SCANNING</p>
+        <h2 class="auth-title" id="loginDialogTitle">SIGN IN</h2>
+
+        {% if google_enabled %}
+        <a class="auth-google-btn" id="modalGoogle" href="/auth/google">
+            {% if google_logo %}<img src="{{ url_for('static', filename='img/google-g.svg') }}" alt="" width="18" height="18">{% endif %}
+            <span>Continue with Google</span>
+        </a>
+        <div class="auth-divider"><span>OR USE EMAIL</span></div>
+        {% endif %}
+
+        <form id="loginForm" class="auth-form" data-next="/" data-context="individual" novalidate>
+            <label class="auth-label" for="email" id="loginEmailLabel">EMAIL</label>
+            <input class="auth-input" id="email" name="email" type="email" autocomplete="username" maxlength="254" required>
+
+            <label class="auth-label" for="password">PASSWORD</label>
+            <input class="auth-input" id="password" name="password" type="password" autocomplete="current-password" maxlength="128" required>
+
+            <div class="auth-msg" id="authMsg" role="alert" hidden></div>
+            <button class="auth-link-btn" id="resendBtn" type="button" hidden>Resend verification email</button>
+            <button class="auth-link-btn" id="altLogin" type="button" hidden>Switch sign-in type</button>
+
+            <button class="auth-btn" type="submit">SIGN IN &amp; SCAN</button>
+        </form>
+
+        <p class="auth-alt" id="modalSignupLine">No account yet? <a href="/register">Create a free account</a></p>
+        <p class="auth-alt"><span id="modeSwitchText">Organization member?</span>
+            <button class="auth-link-btn auth-link-inline" type="button" id="modeSwitch">Use organization sign-in</button></p>
+    </dialog>
+    {% endif %}
+
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/auth.js') }}"></script>
+</body>
+</html>

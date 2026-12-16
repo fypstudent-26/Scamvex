@@ -1,0 +1,10 @@
+# Ignore Environment Variables (Secrets)
+.env
+
+# Ignore Python Virtual Environment
+venv/
+env/
+
+# Ignore Python Junk Files
+__pycache__/
+*.pyc

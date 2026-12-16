@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <title>Admin Console | ScamVex AI</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;700;900&family=Rajdhani:wght@300;400;500;600;700&family=JetBrains+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/auth.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}">
+</head>
+<body>
+    <div class="scanlines"></div>
+
+    <header class="hdr">
+        <a class="hdr-left auth-home" href="/">
+            <div class="logo-mark">
+                <svg viewBox="0 0 40 40" fill="none">
+                    <polygon points="20,2 38,12 38,28 20,38 2,28 2,12" stroke="#00FFD1" stroke-width="1.5" fill="none"/>
+                    <polygon points="20,8 32,15 32,25 20,32 8,25 8,15" stroke="#00FFD1" stroke-width="0.75" fill="rgba(0,255,209,0.05)"/>
+                    <path d="M20 14 L20 26 M15 19 L25 19" stroke="#00FFD1" stroke-width="2" stroke-linecap="round"/>
+                </svg>
+            </div>
+            <div class="logo-words">
+                <span class="logo-main">SCAMVEX</span>
+                <span class="logo-sub">ADMIN CONSOLE</span>
+            </div>
+        </a>
+        <div class="acct">
+            <span class="acct-email" title="{{ current_user.email }}">{{ current_user.email }}</span>
+            <a class="acct-btn" href="/">SCANNER</a>
+            <button class="acct-btn" id="logoutBtn" type="button">SIGN OUT</button>
+        </div>
+    </header>
+
+    <main class="adm-main">
+        <nav class="adm-tabs" role="tablist">
+            <button class="adm-tab active" data-tab="overview" role="tab">OVERVIEW</button>
+            <button class="adm-tab" data-tab="users" role="tab">USERS</button>
+            <button class="adm-tab" data-tab="plans" role="tab">PLANS</button>
+            <button class="adm-tab" data-tab="orgs" role="tab">ORGANIZATIONS</button>
+            <button class="adm-tab" data-tab="activity" role="tab">ACTIVITY</button>
+        </nav>
+
+        <div class="adm-toast" id="toast" role="status" hidden></div>
+
+        <!-- OVERVIEW -->
+        <section class="adm-panel" id="tab-overview">
+            <div class="adm-cards" id="statCards"></div>
+        </section>
+
+        <!-- USERS -->
+        <section class="adm-panel" id="tab-users" hidden>
+            <div class="adm-toolbar">
+                <input class="auth-input adm-search" id="userSearch" type="search" placeholder="Search email…" maxlength="254">
+                <select class="auth-input adm-select" id="planFilter">
+                    <option value="">All plans</option>
+                    <option value="free">Free</option>
+                    <option value="paid">Pro</option>
+                    <option value="org">Organization</option>
+                    <option value="admin">Admins</option>
+                </select>
+                <select class="auth-input adm-select" id="statusFilter">
+                    <option value="">Any status</option>
+                    <option value="active">Active</option>
+                    <option value="pending">Pending</option>
+                    <option value="disabled">Blocked</option>
+                </select>
+                <button class="acct-btn primary" id="addUserBtn" type="button">+ ADD USER</button>
+            </div>
+            <div class="adm-table-wrap">
+                <table class="adm-table">
+                    <thead><tr>
+                        <th>EMAIL</th><th>PLAN</th><th>STATUS</th><th>ORGANIZATION</th>
+                        <th>CREATED</th><th>LAST LOGIN</th><th></th>
+                    </tr></thead>
+                    <tbody id="userRows"></tbody>
+                </table>
+            </div>
+            <div class="adm-pager">
+                <button class="acct-btn" id="prevPage" type="button">PREV</button>
+                <span id="pageInfo"></span>
+                <button class="acct-btn" id="nextPage" type="button">NEXT</button>
+            </div>
+        </section>
+
+        <!-- PLANS -->
+        <section class="adm-panel" id="tab-plans" hidden>
+            <p class="adm-note">Changes apply immediately to every user on the plan. Use −1 for unlimited.</p>
+            <div class="adm-plan-grid" id="planCards"></div>
+        </section>
+
+        <!-- ORGANIZATIONS -->
+        <section class="adm-panel" id="tab-orgs" hidden>
+            <div class="adm-table-wrap">
+                <table class="adm-table">
+                    <thead><tr>
+                        <th>NAME</th><th>STATUS</th><th>DOMAIN</th><th>OWNER</th><th>MEMBERS</th><th>PLAN</th><th>CREATED</th><th></th>
+                    </tr></thead>
+                    <tbody id="orgRows"></tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- ACTIVITY -->
+        <section class="adm-panel" id="tab-activity" hidden>
+            <div class="adm-table-wrap">
+                <table class="adm-table">
+                    <thead><tr><th>TIME</th><th>EVENT</th><th>BY</th><th>TARGET</th><th>DETAILS</th></tr></thead>
+                    <tbody id="activityRows"></tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+
+    <!-- User detail -->
+    <dialog class="adm-dialog adm-dialog--wide" id="userDialog">
+        <div class="adm-dialog-head">
+            <h2 class="adm-dialog-title" id="udEmail"></h2>
+            <button class="adm-close" type="button" data-close>&times;</button>
+        </div>
+        <div id="udBody"></div>
+    </dialog>
+
+    <!-- Add user -->
+    <dialog class="adm-dialog" id="addUserDialog">
+        <div class="adm-dialog-head">
+            <h2 class="adm-dialog-title">ADD USER</h2>
+            <button class="adm-close" type="button" data-close>&times;</button>
+        </div>
+        <form id="addUserForm" class="auth-form" novalidate>
+            <label class="auth-label" for="newUserEmail">EMAIL</label>
+            <input class="auth-input" id="newUserEmail" type="email" maxlength="254" required>
+            <p class="auth-hint">The account is created active with a random temporary password, shown once.</p>
+            <div class="auth-msg" id="addUserMsg" hidden></div>
+            <button class="auth-btn" type="submit">CREATE USER</button>
+        </form>
+        <div id="addUserDone" hidden>
+            <p class="auth-text">Account created. Share this temporary password over a secure channel. It will not be shown again.</p>
+            <div class="adm-secret">
+                <code id="tempPassword"></code>
+                <button class="acct-btn" id="copyTempPassword" type="button">COPY</button>
+            </div>
+            <button class="auth-btn" type="button" data-close>DONE</button>
+        </div>
+    </dialog>
+
+    <!-- Approve organization -->
+    <dialog class="adm-dialog" id="approveDialog">
+        <div class="adm-dialog-head">
+            <h2 class="adm-dialog-title">APPROVE ORGANIZATION</h2>
+            <button class="adm-close" type="button" data-close>&times;</button>
+        </div>
+        <form id="approveForm" class="auth-form" novalidate>
+            <p class="auth-text">Activate <strong id="approveName"></strong> and grant the Organization plan. Verified employees on its domain join automatically, up to the seat limit.</p>
+            <label class="auth-label" for="approveSeats">SEATS</label>
+            <input class="auth-input" id="approveSeats" type="number" min="1" max="10000" value="10" required>
+            <label class="auth-label" for="approveDays">DURATION (DAYS)</label>
+            <input class="auth-input" id="approveDays" type="number" min="1" max="3650" placeholder="No end date">
+            <div class="auth-msg" id="approveMsg" hidden></div>
+            <button class="auth-btn" type="submit">APPROVE</button>
+        </form>
+    </dialog>
+
+    <!-- Block -->
+    <dialog class="adm-dialog" id="blockDialog">
+        <div class="adm-dialog-head">
+            <h2 class="adm-dialog-title adm-danger-text">BLOCK USER</h2>
+            <button class="adm-close" type="button" data-close>&times;</button>
+        </div>
+        <form id="blockForm" class="auth-form" novalidate>
+            <p class="auth-text"><span class="adm-mono" id="blockEmail"></span> will be signed out immediately and cannot sign in until unblocked. Their data and subscriptions are kept.</p>
+            <label class="auth-label" for="blockReason">REASON (OPTIONAL, VISIBLE TO ADMINS ONLY)</label>
+            <textarea class="auth-input adm-textarea" id="blockReason" maxlength="200" rows="3" placeholder="e.g. Abuse of the scanning API"></textarea>
+            <div class="auth-msg" id="blockMsg" hidden></div>
+            <button class="auth-btn adm-danger-btn" type="submit">BLOCK USER</button>
+        </form>
+    </dialog>
+
+    <!-- Delete confirmation -->
+    <dialog class="adm-dialog" id="deleteDialog">
+        <div class="adm-dialog-head">
+            <h2 class="adm-dialog-title adm-danger-text">DELETE USER</h2>
+            <button class="adm-close" type="button" data-close>&times;</button>
+        </div>
+        <form id="deleteForm" class="auth-form" novalidate>
+            <p class="auth-text">This permanently deletes the account, its sessions, scan history and personal subscriptions. Organizations they own are handed to another member, or deleted if empty.</p>
+            <label class="auth-label" for="deleteConfirm">TYPE <span id="deleteEmail"></span> TO CONFIRM</label>
+            <input class="auth-input" id="deleteConfirm" type="text" autocomplete="off" required>
+            <div class="auth-msg" id="deleteMsg" hidden></div>
+            <button class="auth-btn adm-danger-btn" type="submit">DELETE PERMANENTLY</button>
+        </form>
+    </dialog>
+
+    <script src="{{ url_for('static', filename='js/auth.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/admin.js') }}"></script>
+</body>
+</html>
