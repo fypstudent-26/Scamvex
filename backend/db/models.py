@@ -49,7 +49,7 @@ class User(Base):
     password_changed_at: Mapped[datetime] = mapped_column(TS, server_default=NOW)
     role: Mapped[str] = mapped_column(ENUM("user", "admin"), server_default="user")
     status: Mapped[str] = mapped_column(
-        ENUM("pending", "active", "disabled"), server_default="pending"
+        ENUM("pending", "active", "disabled"), server_default="active"
     )
     failed_login_count: Mapped[int] = mapped_column(
         SMALLINT(unsigned=True), server_default=text("0")

@@ -23,7 +23,7 @@ from sqlalchemy.orm import aliased
 from auth import mailer
 from auth.entitlements import _live_subscription
 from auth.security import hash_password, hash_token, new_token, normalize_email, password_problem
-from auth.service import AuthError, _issue_verification, audit
+from auth.service import AuthError, audit
 from auth.sessions import revoke_all_for_user
 from db.database import utcnow
 from db.models import AuditLog, AuthToken, Organization, OrgDomain, OrgMembership, User
@@ -146,14 +146,12 @@ def check_signup_allowed(db, email: str) -> None:
 def register(db, *, name, email=None, password=None, current_user: User = None) -> dict:
     """
     Register an organization. An official who is not signed in gives their
-    work email and a password (their account is created and must be
-    verified); a signed-in individual registers with their existing account.
+    work email and a password; a signed-in individual registers with their
+    existing account.
     """
     if current_user is not None:
         if current_user.is_admin:
             raise OrgError("Platform admin accounts cannot register an organization.", 403)
-        if current_user.email_verified_at is None:
-            raise OrgError("Verify your email address first.", 403)
         if membership_of(db, current_user)[0] is not None:
             raise OrgError("You already belong to an organization.", 409)
         email = current_user.email
@@ -184,7 +182,13 @@ def register(db, *, name, email=None, password=None, current_user: User = None) 
         problem = password_problem(password, email)
         if problem:
             raise OrgError(problem)
-        user = User(email=email, password_hash=hash_password(password), status="pending")
+        now = utcnow()
+        user = User(
+            email=email,
+            password_hash=hash_password(password),
+            status="active",
+            email_verified_at=now,
+        )
         db.add(user)
         db.flush()
         audit(db, "register.created", user.id, "user", user.id, via="org_registration")
@@ -195,10 +199,7 @@ def register(db, *, name, email=None, password=None, current_user: User = None) 
     db.add(OrgMembership(org_id=org.id, user_id=user.id, org_role="owner", status="active"))
     db.add(OrgDomain(org_id=org.id, domain=domain, verification_token=secrets.token_hex(16)))
     _org_audit(db, user.id, "org.registered", org, domain=domain)
-    if current_user is None:
-        _issue_verification(db, user)          # commits and emails the official
-    db.commit()
-    return {"needs_email_verification": current_user is None, "email": email}
+    return {"user": user if current_user is None else None, "email": email}
 
 
 def cancel_registration(db, user: User) -> None:
@@ -341,8 +342,8 @@ def add_members(db, actor: User, raw_emails) -> dict:
             skip("no seats left"); continue
 
         now = utcnow()
-        if user is not None and user.status == "active" and user.email_verified_at is not None:
-            # Already proved they own this mailbox: add directly, keep their password.
+        if user is not None and user.status == "active":
+            # Add directly and keep their existing password.
             db.add(OrgMembership(org_id=org.id, user_id=user.id, org_role="member",
                                  status="active", added_by=actor.id))
             revoke_all_for_user(db, user.id)    # they now sign in on the organization page
@@ -356,7 +357,6 @@ def add_members(db, actor: User, raw_emails) -> dict:
                 db.add(user)
                 db.flush()
             else:
-                # Unverified account: whoever set its password never proved ownership.
                 user.password_hash = None
                 user.password_changed_at = now
                 revoke_all_for_user(db, user.id)
@@ -510,7 +510,6 @@ def dashboard(db, user: User) -> dict:
         domain = email_domain(user.email)
         return {"org": None, "email_domain": domain,
                 "can_register": (not user.is_admin and not is_public_domain(domain)
-                                 and user.email_verified_at is not None
                                  and managing_org(db, domain) is None)}
 
     manage = membership.org_role in ("owner", "admin")

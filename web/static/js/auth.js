@@ -35,14 +35,12 @@
     // ── Login ────────────────────────────────────────
     const loginForm = document.getElementById('loginForm');
     if (loginForm) {
-        const resendBtn = document.getElementById('resendBtn');
         const altLogin = document.getElementById('altLogin');
         if (altLogin && /use_(org|regular)_login/.test(window.location.search)) altLogin.hidden = false;
 
         loginForm.addEventListener('submit', async (e) => {
             e.preventDefault();
             busy(loginForm, true);
-            if (resendBtn) resendBtn.hidden = true;
             const email = loginForm.elements.email.value.trim();
             const { ok, data } = await postJSON('/api/auth/login', {
                 email, password: loginForm.elements.password.value, next: loginForm.dataset.next,
@@ -55,7 +53,6 @@
             }
             loginForm.elements.password.value = '';
             showMsg(data.error || 'Sign-in failed. Please try again.');
-            if (data.code === 'email_unverified' && resendBtn) resendBtn.hidden = false;
             const alt = document.getElementById('altLogin');
             if (alt) {
                 alt.hidden = !['use_org_login', 'use_regular_login'].includes(data.code);
@@ -63,16 +60,6 @@
                     alt.textContent = data.code === 'use_org_login' ? 'Switch to organization sign-in' : 'Switch to regular sign-in';
                 }
             }
-        });
-
-        if (resendBtn) resendBtn.addEventListener('click', async () => {
-            resendBtn.disabled = true;
-            const { data } = await postJSON('/api/auth/resend-verification', {
-                email: loginForm.elements.email.value.trim(),
-            });
-            showMsg(data.message || data.error || 'Request sent.', true);
-            resendBtn.hidden = true;
-            resendBtn.disabled = false;
         });
     }
 
@@ -88,12 +75,13 @@
             }
             busy(registerForm, true);
             const { ok, data } = await postJSON('/api/auth/register', {
-                email: registerForm.elements.email.value.trim(), password,
+                email: registerForm.elements.email.value.trim(),
+                password,
+                next: registerForm.dataset.next,
             });
             busy(registerForm, false);
             if (ok) {
-                document.getElementById('registerPanel').hidden = true;
-                document.getElementById('registerDone').hidden = false;
+                window.location.assign(data.next || '/');
                 return;
             }
             showMsg(data.error || 'Registration failed. Please try again.');
@@ -126,10 +114,7 @@
             const { ok, data } = await postJSON('/api/org/register', body);
             busy(orgRegisterForm, false);
             if (!ok) { showMsg(data.error || 'Registration failed. Please try again.'); return; }
-            if (!data.needs_email_verification) { window.location.assign('/org'); return; }
-            document.getElementById('doneEmail').textContent = data.email;
-            document.getElementById('orgRegisterPanel').hidden = true;
-            document.getElementById('orgRegisterDone').hidden = false;
+            window.location.assign('/org');
         });
     }
 

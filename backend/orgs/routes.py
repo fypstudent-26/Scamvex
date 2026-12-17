@@ -67,10 +67,20 @@ def activate_page():
 @bp.post("/api/org/register")
 @limiter.limit("5 per hour")
 def api_register():
+    db = _db()
     data = _body()
-    result = service.register(_db(), name=data.get("name"), email=data.get("email"),
+    result = service.register(db, name=data.get("name"), email=data.get("email"),
                               password=data.get("password"), current_user=g.get("user"))
-    return jsonify(result), 201
+    new_user = result["user"]
+    raw = None
+    if new_user is not None:
+        sessions.revoke_current(db)
+        raw = sessions.create_session(db, new_user)
+    db.commit()
+    response = jsonify({"email": result["email"]})
+    if raw is not None:
+        sessions.set_cookie(response, raw)
+    return response, 201
 
 
 @bp.post("/api/org/activate")

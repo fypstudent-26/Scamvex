@@ -29,7 +29,7 @@ CREATE TABLE users (
   password_hash        VARCHAR(255)    NULL,                  -- Argon2id; NULL for Google-only accounts
   password_changed_at  DATETIME(3)     NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
   role                 ENUM('user','admin') NOT NULL DEFAULT 'user',
-  status               ENUM('pending','active','disabled') NOT NULL DEFAULT 'pending',
+  status               ENUM('pending','active','disabled') NOT NULL DEFAULT 'active',
   failed_login_count   SMALLINT UNSIGNED NOT NULL DEFAULT 0,
   locked_until         DATETIME(3)     NULL,
   last_login_at        DATETIME(3)     NULL,

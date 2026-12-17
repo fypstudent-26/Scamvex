@@ -20,7 +20,6 @@
     <input class="auth-input" id="password" name="password" type="password" autocomplete="current-password" maxlength="128" required>
 
     <div class="auth-msg" id="authMsg" role="alert" {% if not error %}hidden{% endif %}>{{ error or "" }}</div>
-    <button class="auth-link-btn" id="resendBtn" type="button" hidden>Resend verification email</button>
     <a class="auth-link-btn" id="altLogin" href="/org/login" hidden>Go to Organization sign-in</a>
 
     <button class="auth-btn" type="submit">SIGN IN</button>

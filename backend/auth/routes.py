@@ -1,6 +1,6 @@
 """
-Auth blueprint: HTML pages (/login, /register, /verify-email) and JSON
-endpoints under /api/auth. All POST endpoints are CSRF-protected.
+Auth blueprint: HTML pages (/login, /register) and JSON endpoints under /api/auth.
+All POST endpoints are CSRF-protected.
 """
 
 from urllib.parse import urlparse
@@ -69,27 +69,18 @@ def register_page():
     return render_template("register.html")
 
 
-@bp.get("/verify-email")
-@limiter.limit("20 per hour")
-def verify_email_page():
-    ok = service.verify_email(_db(), request.args.get("token", ""))
-    return render_template("verify_email.html", ok=ok), (200 if ok else 400)
-
-
 # ── JSON API ─────────────────────────────────────────────────────────
 @bp.post("/api/auth/register")
 @limiter.limit("5 per hour")
 def api_register():
+    db = _db()
     data = _json_body()
-    service.register(_db(), data.get("email"), data.get("password"))
-    return jsonify({"message": "Check your inbox for a verification link."}), 202
+    user = service.register(db, data.get("email"), data.get("password"))
 
-
-@bp.post("/api/auth/resend-verification")
-@limiter.limit("3 per hour")
-def api_resend():
-    service.resend_verification(_db(), _json_body().get("email"))
-    return jsonify({"message": "If that account needs verification, a new link is on its way."}), 202
+    sessions.revoke_current(db)
+    raw = sessions.create_session(db, user)
+    db.commit()
+    return _signed_in_response(db, user, raw, data.get("next")), 201
 
 
 @bp.post("/api/auth/login")

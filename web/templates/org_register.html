@@ -1,37 +1,28 @@
 {% extends "auth_base.html" %}
 {% block title %}Register your organization{% endblock %}
 {% block content %}
-<div id="orgRegisterPanel">
-    <p class="auth-kicker">FOR UNIVERSITIES &amp; COMPANIES</p>
-    <h1 class="auth-title">REGISTER YOUR ORGANIZATION</h1>
-    <p class="auth-text">Register as your organization's official. After verifying your domain and approval by ScamVex, you add your members by email.</p>
+<p class="auth-kicker">FOR UNIVERSITIES &amp; COMPANIES</p>
+<h1 class="auth-title">REGISTER YOUR ORGANIZATION</h1>
+<p class="auth-text">Register as your organization's official. After verifying your domain and approval by ScamVex, you add your members by email.</p>
 
-    <form id="orgRegisterForm" class="auth-form" data-signed-in="{{ '1' if current_user else '0' }}" novalidate>
-        <label class="auth-label" for="orgName">ORGANIZATION NAME</label>
-        <input class="auth-input" id="orgName" name="name" type="text" maxlength="120" placeholder="e.g. City University" required autofocus>
+<form id="orgRegisterForm" class="auth-form" data-signed-in="{{ '1' if current_user else '0' }}" novalidate>
+    <label class="auth-label" for="orgName">ORGANIZATION NAME</label>
+    <input class="auth-input" id="orgName" name="name" type="text" maxlength="120" placeholder="e.g. City University" required autofocus>
 
-        {% if current_user %}
-        <p class="auth-hint">Registering with your account <span class="adm-mono">{{ current_user.email }}</span>.</p>
-        {% else %}
-        <label class="auth-label" for="email">YOUR OFFICIAL EMAIL</label>
-        <input class="auth-input" id="email" name="email" type="email" autocomplete="email" maxlength="254" placeholder="registrar@cityuniversity.edu.pk" required>
-        <p class="auth-hint" id="domainPreview" hidden></p>
+    {% if current_user %}
+    <p class="auth-hint">Registering with your account <span class="adm-mono">{{ current_user.email }}</span>.</p>
+    {% else %}
+    <label class="auth-label" for="email">YOUR OFFICIAL EMAIL</label>
+    <input class="auth-input" id="email" name="email" type="email" autocomplete="email" maxlength="254" placeholder="registrar@cityuniversity.edu.pk" required>
+    <p class="auth-hint" id="domainPreview" hidden></p>
 
-        <label class="auth-label" for="password">PASSWORD</label>
-        <input class="auth-input" id="password" name="password" type="password" autocomplete="new-password" minlength="12" maxlength="128" required>
-        <p class="auth-hint">At least 12 characters. This is your own sign-in as the organization's official.</p>
-        {% endif %}
+    <label class="auth-label" for="password">PASSWORD</label>
+    <input class="auth-input" id="password" name="password" type="password" autocomplete="new-password" minlength="12" maxlength="128" required>
+    <p class="auth-hint">At least 12 characters. This is your own sign-in as the organization's official.</p>
+    {% endif %}
 
-        <div class="auth-msg" id="authMsg" role="alert" hidden></div>
-        <button class="auth-btn" type="submit">REGISTER ORGANIZATION</button>
-    </form>
-    <p class="auth-alt">Already registered? <a href="/org/login">Organization sign-in</a></p>
-</div>
-
-<div id="orgRegisterDone" hidden>
-    <p class="auth-kicker">STEP 1 OF 3 DONE</p>
-    <h1 class="auth-title">CHECK YOUR INBOX</h1>
-    <p class="auth-text">We've sent a verification link to <span class="adm-mono" id="doneEmail"></span>. After verifying, sign in at Organization sign-in to verify your domain and track approval.</p>
-    <a class="auth-btn" href="/org/login">ORGANIZATION SIGN-IN</a>
-</div>
+    <div class="auth-msg" id="authMsg" role="alert" hidden></div>
+    <button class="auth-btn" type="submit">REGISTER ORGANIZATION</button>
+</form>
+<p class="auth-alt">Already registered? <a href="/org/login">Organization sign-in</a></p>
 {% endblock %}
