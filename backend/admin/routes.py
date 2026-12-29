@@ -89,6 +89,20 @@ def api_activity():
     return jsonify({"events": service.recent_activity(_db())})
 
 
+@bp.get("/api/admin/password-reset-requests")
+@admin_required
+def api_password_reset_requests():
+    return jsonify({"requests": service.password_reset_requests(_db())})
+
+
+@bp.post("/api/admin/password-reset-requests/<public_id>/resolve")
+@admin_required
+def api_resolve_password_reset(public_id):
+    data = _body()
+    service.resolve_password_reset(_db(), g.user, public_id, data.get("password"))
+    return jsonify({"ok": True})
+
+
 # ── Write ────────────────────────────────────────────────────────────
 @bp.post("/api/admin/users")
 @admin_required

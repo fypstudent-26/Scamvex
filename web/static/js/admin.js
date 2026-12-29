@@ -80,12 +80,51 @@
         btn.addEventListener('click', () => btn.closest('dialog').close()));
 
     // ── Tabs ─────────────────────────────────────────
-    const loaders = { overview: loadStats, users: loadUsers, plans: loadPlans, orgs: loadOrgs, activity: loadActivity };
+    const loaders = {
+        overview: loadStats, users: loadUsers, plans: loadPlans, orgs: loadOrgs,
+        passwords: loadPasswordRequests, activity: loadActivity,
+    };
     document.querySelectorAll('.adm-tab').forEach((tab) => tab.addEventListener('click', () => {
         document.querySelectorAll('.adm-tab').forEach((t) => t.classList.toggle('active', t === tab));
         document.querySelectorAll('.adm-panel').forEach((p) => { p.hidden = p.id !== `tab-${tab.dataset.tab}`; });
         loaders[tab.dataset.tab]().catch((e) => toast(e.message, true));
     }));
+
+    async function loadPasswordRequests() {
+        const data = await api('GET', '/api/admin/password-reset-requests');
+        const rows = document.getElementById('passwordRequestRows');
+        rows.replaceChildren(...data.requests.map((request) => {
+            const button = el('button', { class: 'acct-btn primary', type: 'button', text: 'CHANGE PASSWORD' });
+            button.addEventListener('click', () => {
+                document.getElementById('passwordResetPublicId').value = request.public_id;
+                document.getElementById('passwordResetEmail').textContent = request.email;
+                document.getElementById('passwordResetMsg').hidden = true;
+                document.getElementById('passwordResetDialog').showModal();
+            });
+            return el('tr', {},
+                el('td', { text: request.email }),
+                el('td', { text: fmtDate(request.requested_at) }),
+                el('td', {}, button));
+        }));
+        if (!data.requests.length) rows.append(el('tr', {}, el('td', { colspan: '3', text: 'No pending password requests.' })));
+    }
+
+    document.getElementById('passwordResetForm')?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const publicId = document.getElementById('passwordResetPublicId').value;
+        const password = document.getElementById('passwordResetValue').value;
+        const msg = document.getElementById('passwordResetMsg');
+        try {
+            await api('POST', `/api/admin/password-reset-requests/${encodeURIComponent(publicId)}/resolve`, { password });
+            document.getElementById('passwordResetDialog').close();
+            document.getElementById('passwordResetValue').value = '';
+            toast('Password changed successfully.');
+            loadPasswordRequests();
+        } catch (err) {
+            msg.textContent = err.message;
+            msg.hidden = false;
+        }
+    });
 
     // ── Overview ─────────────────────────────────────
     async function loadStats() {

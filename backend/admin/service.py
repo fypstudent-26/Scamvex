@@ -12,7 +12,7 @@ from sqlalchemy import case, delete, func, or_, select, text
 from sqlalchemy.orm import aliased
 
 from auth.entitlements import GRANTING_STATUSES, live_clause, resolve, quota_summary
-from auth.security import hash_password, normalize_email
+from auth.security import hash_password, normalize_email, password_problem
 from auth.service import audit
 from auth.sessions import revoke_all_for_user
 from db.database import utcnow
@@ -277,6 +277,49 @@ def recent_activity(db, limit: int = 100) -> list[dict]:
                   or (a.metadata_ or {}).get("email"),
         "details": {k: v for k, v in (a.metadata_ or {}).items() if k != "email"} or None,
     } for a, email in rows]
+
+
+def password_reset_requests(db) -> list[dict]:
+    rows = db.execute(
+        select(AuditLog)
+        .where(AuditLog.action == "password_reset_request")
+        .order_by(AuditLog.id.desc())
+        .limit(500)
+    ).scalars().all()
+    resolved_ids = set(db.execute(
+        select(AuditLog.target_id).where(AuditLog.action == "password_reset_resolved")
+    ).scalars().all())
+    requests = []
+    seen = set()
+    for row in rows:
+        public_id = row.target_id
+        if not public_id or public_id in seen or public_id in resolved_ids:
+            continue
+        seen.add(public_id)
+        user = db.scalar(select(User).where(User.public_id == public_id))
+        if user is not None:
+            requests.append({
+                "public_id": user.public_id,
+                "email": user.email,
+                "requested_at": _iso(row.created_at),
+            })
+    return requests
+
+
+def resolve_password_reset(db, admin: User, public_id: str, password) -> None:
+    user = db.scalar(select(User).where(User.public_id == public_id))
+    if user is None:
+        raise AdminError("User not found.", 404)
+    problem = password_problem(password, user.email)
+    if problem:
+        raise AdminError(problem)
+    user.password_hash = hash_password(password)
+    user.password_changed_at = utcnow()
+    user.failed_login_count = 0
+    user.locked_until = None
+    revoke_all_for_user(db, user.id)
+    audit(db, "password_reset_resolved", admin.id, "user", user.public_id, email=user.email)
+    db.commit()
 
 
 # ── Users ────────────────────────────────────────────────────────────

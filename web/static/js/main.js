@@ -623,6 +623,29 @@ function openLoginDialog(url) {
     }));
 })();
 
+// ── Subscription plans ─────────────────────────────
+(function initSubscriptions() {
+    const dialog = document.getElementById('subscriptionDialog');
+    const openButton = document.getElementById('subscriptionOpen');
+    if (!dialog || !openButton) return;
+    openButton.addEventListener('click', () => dialog.showModal());
+    document.getElementById('subscriptionClose')?.addEventListener('click', () => dialog.close());
+    dialog.addEventListener('click', (event) => {
+        if (event.target === dialog) dialog.close();
+    });
+    document.querySelectorAll('.subscription-select').forEach((button) => {
+        button.addEventListener('click', () => {
+            const payment = document.getElementById('subscriptionPayment');
+            payment.hidden = false;
+            const email = document.querySelector('.acct-email')?.textContent?.trim() || '';
+            const plan = button.dataset.plan || 'Subscription';
+            const link = document.getElementById('whatsappLink');
+            link.href = `https://wa.me/923425336502?text=${encodeURIComponent(`Subscription screenshot for ${plan}. My account email: ${email}`)}`;
+            payment.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        });
+    });
+})();
+
 // ── Resume a scan after signing in (/?scan=<url>) ─────
 (function resumeScan() {
     const params = new URLSearchParams(window.location.search);

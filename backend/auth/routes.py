@@ -8,7 +8,9 @@ from urllib.parse import urlparse
 from flask import Blueprint, g, jsonify, redirect, render_template, request
 
 from db.database import get_session_factory
+from db.models import User
 from extensions import limiter
+from sqlalchemy import select
 
 from . import entitlements, service, sessions
 
@@ -115,6 +117,25 @@ def api_logout():
     response = jsonify({"message": "Signed out."})
     sessions.clear_cookie(response)
     return response
+
+
+@bp.post("/api/auth/password-reset-request")
+@limiter.limit("5 per hour")
+def api_password_reset_request():
+    db = _db()
+    data = _json_body()
+    email = service.normalize_email(data.get("email")) if hasattr(service, "normalize_email") else None
+    if email is None:
+        email = data.get("email")
+    if isinstance(email, str):
+        email = email.strip().lower()
+    user = db.scalar(select(User).where(User.email == email)) if isinstance(email, str) else None
+    if user is not None:
+        service.audit(db, "password_reset_request", actor_id=user.id, target_type="user",
+                      target_id=user.public_id, email=user.email)
+        db.commit()
+    # Deliberately return the same response for known and unknown addresses.
+    return jsonify({"message": "If an account matches that email, your request was sent to the administrator."})
 
 
 @bp.get("/api/auth/me")

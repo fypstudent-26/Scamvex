@@ -41,6 +41,7 @@
             <button class="adm-tab" data-tab="users" role="tab">USERS</button>
             <button class="adm-tab" data-tab="plans" role="tab">PLANS</button>
             <button class="adm-tab" data-tab="orgs" role="tab">ORGANIZATIONS</button>
+            <button class="adm-tab" data-tab="passwords" role="tab">PASSWORD REQUESTS</button>
             <button class="adm-tab" data-tab="activity" role="tab">ACTIVITY</button>
         </nav>
 
@@ -100,6 +101,16 @@
                         <th>NAME</th><th>STATUS</th><th>DOMAIN</th><th>OWNER</th><th>MEMBERS</th><th>PLAN</th><th>CREATED</th><th></th>
                     </tr></thead>
                     <tbody id="orgRows"></tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- PASSWORD REQUESTS -->
+        <section class="adm-panel" id="tab-passwords" hidden>
+            <div class="adm-table-wrap">
+                <table class="adm-table">
+                    <thead><tr><th>EMAIL</th><th>REQUESTED</th><th></th></tr></thead>
+                    <tbody id="passwordRequestRows"></tbody>
                 </table>
             </div>
         </section>
@@ -191,6 +202,21 @@
             <input class="auth-input" id="deleteConfirm" type="text" autocomplete="off" required>
             <div class="auth-msg" id="deleteMsg" hidden></div>
             <button class="auth-btn adm-danger-btn" type="submit">DELETE PERMANENTLY</button>
+        </form>
+    </dialog>
+
+    <dialog class="adm-dialog" id="passwordResetDialog">
+        <div class="adm-dialog-head">
+            <h2 class="adm-dialog-title">CHANGE PASSWORD</h2>
+            <button class="adm-close" type="button" data-close>&times;</button>
+        </div>
+        <form id="passwordResetForm" class="auth-form" novalidate>
+            <p class="auth-text">Set a new password for <strong id="passwordResetEmail"></strong>.</p>
+            <input type="hidden" id="passwordResetPublicId">
+            <label class="auth-label" for="passwordResetValue">NEW PASSWORD</label>
+            <input class="auth-input" id="passwordResetValue" type="password" autocomplete="new-password" maxlength="128" required>
+            <div class="auth-msg" id="passwordResetMsg" hidden></div>
+            <button class="auth-btn" type="submit">CHANGE PASSWORD</button>
         </form>
     </dialog>
 

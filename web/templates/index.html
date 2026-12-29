@@ -62,6 +62,7 @@
                 {% if current_user %}
                     <span class="acct-plan" id="acctPlan">ACCOUNT</span>
                     <span class="acct-email" title="{{ current_user.email }}">{{ current_user.email }}</span>
+                    <button class="acct-btn" id="subscriptionOpen" type="button">SUBSCRIPTION</button>
                     {% if current_user.is_admin %}<a class="acct-btn primary" href="/admin">ADMIN</a>{% elif is_org_member %}<a class="acct-btn" href="/org">ORGANIZATION</a>{% endif %}
                     <button class="acct-btn" id="logoutBtn" type="button">SIGN OUT</button>
                 {% else %}
@@ -305,6 +306,7 @@
             <input class="auth-input" id="password" name="password" type="password" autocomplete="current-password" maxlength="128" required>
 
             <div class="auth-msg" id="authMsg" role="alert" hidden></div>
+            <button class="auth-link-btn" id="forgotPasswordModal" type="button">Forgot password?</button>
             <button class="auth-link-btn" id="resendBtn" type="button" hidden>Resend verification email</button>
             <button class="auth-link-btn" id="altLogin" type="button" hidden>Switch sign-in type</button>
 
@@ -314,6 +316,41 @@
         <p class="auth-alt" id="modalSignupLine">No account yet? <a href="/register">Create a free account</a></p>
         <p class="auth-alt"><span id="modeSwitchText">Organization member?</span>
             <button class="auth-link-btn auth-link-inline" type="button" id="modeSwitch">Use organization sign-in</button></p>
+    </dialog>
+    {% endif %}
+
+    {% if current_user %}
+    <dialog class="subscription-dialog" id="subscriptionDialog" aria-labelledby="subscriptionTitle">
+        <button class="subscription-close" type="button" id="subscriptionClose" aria-label="Close">&times;</button>
+        <p class="auth-kicker">SCAMVEX SUBSCRIPTION</p>
+        <h2 class="auth-title" id="subscriptionTitle">CHOOSE A PLAN</h2>
+        <div class="subscription-plans">
+            {% if not is_org_member %}
+            <section class="subscription-plan">
+                <h3>Individual Plan</h3>
+                <div class="subscription-price">$10</div>
+                <p>For simple users</p>
+                <button class="auth-btn subscription-select" type="button" data-plan="Individual Plan">ACTIVATE $10 PLAN</button>
+            </section>
+            {% else %}
+            <section class="subscription-plan">
+                <h3>Organization Plan</h3>
+                <div class="subscription-price">$80</div>
+                <p>For organizations</p>
+                <button class="auth-btn subscription-select" type="button" data-plan="Organization Plan">ACTIVATE $80 PLAN</button>
+            </section>
+            {% endif %}
+        </div>
+        <div class="subscription-payment" id="subscriptionPayment" hidden>
+            <h3>Payment details</h3>
+            <p>Send payment on</p>
+            <strong>03425336502</strong>
+            <p>Kamran Khan<br>Easypesa</p>
+            <p>Send the screenshot on WhatsApp to <strong>03425336502</strong> with your email: <strong>{{ current_user.email }}</strong></p>
+            <a class="whatsapp-button" id="whatsappLink" href="https://wa.me/923425336502" target="_blank" rel="noopener">
+                <i class="fa-brands fa-whatsapp"></i> Send screenshot on WhatsApp
+            </a>
+        </div>
     </dialog>
     {% endif %}
 

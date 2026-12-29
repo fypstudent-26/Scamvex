@@ -20,6 +20,7 @@
     <input class="auth-input" id="password" name="password" type="password" autocomplete="current-password" maxlength="128" required>
 
     <div class="auth-msg" id="authMsg" role="alert" {% if not error %}hidden{% endif %}>{{ error or "" }}</div>
+    <button class="auth-link-btn" id="forgotPassword" type="button">Forgot password?</button>
     <a class="auth-link-btn" id="altLogin" href="/login" hidden>Go to the regular sign-in</a>
 
     <button class="auth-btn" type="submit">SIGN IN</button>

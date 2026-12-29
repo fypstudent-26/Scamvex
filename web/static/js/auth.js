@@ -32,6 +32,22 @@
         if (btn) btn.disabled = on;
     }
 
+    document.querySelectorAll('#forgotPassword, #forgotPasswordModal').forEach((forgotPassword) => {
+        forgotPassword.addEventListener('click', async () => {
+            const form = forgotPassword.closest('form');
+            const email = form?.elements.email?.value.trim();
+            if (!email) {
+                showMsg('Enter your email address first.');
+                form?.elements.email?.focus();
+                return;
+            }
+            forgotPassword.disabled = true;
+            const { ok, data } = await postJSON('/api/auth/password-reset-request', { email });
+            forgotPassword.disabled = false;
+            showMsg(data.message || (ok ? 'Password reset request sent.' : 'Request failed. Please try again.'), ok);
+        });
+    });
+
     // ── Login ────────────────────────────────────────
     const loginForm = document.getElementById('loginForm');
     if (loginForm) {
